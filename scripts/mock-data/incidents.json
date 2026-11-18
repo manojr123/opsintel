@@ -1,0 +1,42 @@
+[
+  {
+    "key": "eod-batch-pool",
+    "title": "EOD batch failed",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "End-of-day batch job failed with connection timeouts during settlement posting.",
+    "rawLogs": "2026-10-10 01:12:44 ERROR [eod-batch] HikariPool - Connection is not available, request timed out after 30000ms\n2026-10-10 01:12:44 ERROR [eod-batch] SQLTransientConnectionException: timeout acquiring connection\n2026-10-10 01:12:45 WARN  [eod-batch] Retrying step POST_SETTLEMENT attempt=2"
+  },
+  {
+    "key": "payments-api-pool",
+    "title": "Payments API elevated errors",
+    "serviceName": "payments-api",
+    "team": "payments",
+    "description": "Checkout and refund APIs returning 500s; suspected DB pool saturation under peak traffic.",
+    "rawLogs": "2026-10-10 18:02:11 ERROR [payments-api] HikariPool - Connection is not available\n2026-10-10 18:02:12 ERROR [payments-api] Failed to open JDBC Connection for transaction\n2026-10-10 18:02:13 INFO  [payments-api] errorRatePct=14.2 p99LatencyMs=3100"
+  },
+  {
+    "key": "reporting-warehouse-delay",
+    "title": "Reporting warehouse feed delayed",
+    "serviceName": "reporting-warehouse",
+    "team": "data",
+    "description": "Nightly warehouse load did not complete before SLA. Upstream eod-batch may still be failing.",
+    "rawLogs": "2026-10-10 02:05:00 WARN  [reporting-warehouse] Upstream feed eod-batch not arrived\n2026-10-10 02:20:00 ERROR [reporting-warehouse] Load job aborted: missing partition date=2026-10-09\n2026-10-10 02:20:01 INFO  [reporting-warehouse] SLA at risk: EOD complete by 02:00 IST"
+  },
+  {
+    "key": "notification-timeouts",
+    "title": "Customer notification timeouts",
+    "serviceName": "notification-service",
+    "team": "platform",
+    "description": "SMS/email workers timing out while calling payments-api for template context.",
+    "rawLogs": "2026-10-10 18:10:44 ERROR [notification-service] Upstream timeout calling payments-api /v1/receipt-context\n2026-10-10 18:10:45 WARN  [notification-service] CircuitBreaker OPEN for payments-api\n2026-10-10 18:10:46 INFO  [notification-service] queuedNotifications=12840"
+  },
+  {
+    "key": "generic-unknown",
+    "title": "Intermittent 503 on public gateway",
+    "serviceName": "api-gateway",
+    "team": "platform",
+    "description": "Intermittent 503s with no clear DB signature in the provided log window.",
+    "rawLogs": "2026-10-10 19:01:02 WARN  [api-gateway] upstream_unavailable host=payments-api\n2026-10-10 19:01:03 INFO  [api-gateway] retry_after_ms=250"
+  }
+]

@@ -1,0 +1,33 @@
+### Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+*.iml
+.idea/
+.vscode/
+
+### Node
+frontend/node_modules/
+frontend/dist/
+
+### OS / env
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+
+### Terraform / AWS secrets
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfvars
+!infra/terraform.tfvars.example
+**/.aws/
+**/credentials
+
+### Build / logs
+*.log
+backend/target/
+frontend/dist/

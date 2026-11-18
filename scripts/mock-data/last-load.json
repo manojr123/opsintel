@@ -1,0 +1,42 @@
+[
+    {
+        "Key":  "eod-batch-pool",
+        "Id":  "e27f2a65-6b55-455c-9a8e-9655a527eebc",
+        "Status":  "AWAITING_APPROVAL",
+        "ProposedSeverity":  "SEV1",
+        "Service":  "eod-batch",
+        "Team":  "payments"
+    },
+    {
+        "Key":  "payments-api-pool",
+        "Id":  "98bc3142-2707-4a79-9a9a-e212cf86e19f",
+        "Status":  "AWAITING_APPROVAL",
+        "ProposedSeverity":  "SEV1",
+        "Service":  "payments-api",
+        "Team":  "payments"
+    },
+    {
+        "Key":  "reporting-warehouse-delay",
+        "Id":  "e29f8711-a191-4dec-9904-c909d3123559",
+        "Status":  "AWAITING_APPROVAL",
+        "ProposedSeverity":  "SEV1",
+        "Service":  "reporting-warehouse",
+        "Team":  "data"
+    },
+    {
+        "Key":  "notification-timeouts",
+        "Id":  "9a01ad44-99e8-4d30-8ef6-dea097f19726",
+        "Status":  "AWAITING_APPROVAL",
+        "ProposedSeverity":  "SEV1",
+        "Service":  "notification-service",
+        "Team":  "platform"
+    },
+    {
+        "Key":  "generic-unknown",
+        "Id":  "e5b5e9de-4562-45be-8c21-424391eb1973",
+        "Status":  "AWAITING_APPROVAL",
+        "ProposedSeverity":  "SEV1",
+        "Service":  "api-gateway",
+        "Team":  "platform"
+    }
+]

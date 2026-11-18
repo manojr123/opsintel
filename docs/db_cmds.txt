@@ -1,0 +1,6 @@
+CREATE USER opsintel WITH PASSWORD 'opsintel';
+CREATE DATABASE opsintel OWNER opsintel;
+
+GRANT ALL ON SCHEMA public TO opsintel;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO opsintel;

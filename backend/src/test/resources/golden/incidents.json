@@ -1,0 +1,92 @@
+[
+  {
+    "id": "g01-hikari-pool",
+    "title": "EOD batch connection timeouts",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "End-of-day batch job failed with database connection timeouts during settlement.",
+    "rawLogs": "HikariPool - Connection is not available\nSQLTransientConnectionException: Connection is not available, request timed out after 30000ms",
+    "expectedRunbookId": "db-connection-pool",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g02-pool-saturated",
+    "title": "Rising DB sessions on payments DB",
+    "serviceName": "payments-api",
+    "team": "payments",
+    "description": "Active database sessions rising; batch workers may be exhausting the connection pool.",
+    "rawLogs": "WARN HikariPool - Connection is not available\nINFO pool maximumPoolSize=20 active=20",
+    "expectedRunbookId": "db-connection-pool",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g03-idle-in-transaction",
+    "title": "Suspected connection leak",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "Sessions stuck idle in transaction after batch step; pool appears exhausted.",
+    "rawLogs": "HikariPool - Connection is not available\nidle in transaction timeout suspected",
+    "expectedRunbookId": "db-connection-pool",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g04-eod-missed-deadline",
+    "title": "EOD batch failed — reporting deadline at risk",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "End-of-day batch job failed or stalled; downstream reporting deadlines at risk.",
+    "rawLogs": "EOD batch job failed\nretry exhausted for settlement step",
+    "expectedRunbookId": "eod-batch-failure",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g05-eod-feed-checkpoint",
+    "title": "EOD stalled after upstream feed",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "Need to confirm upstream feed arrived and re-run from last successful checkpoint.",
+    "rawLogs": "checkpoint missing for eod step 4\nupstream feed status unknown",
+    "expectedRunbookId": "eod-batch-failure",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g06-eod-recovery",
+    "title": "Recover failed EOD settlement run",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "Batch failed mid-run; follow EOD recovery: fix connectivity then re-run from checkpoint and notify stakeholders.",
+    "rawLogs": "End-of-day batch job fails\nSLA at risk for reporting",
+    "expectedRunbookId": "eod-batch-failure",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g07-pool-and-workers",
+    "title": "Batch workers vs pool max mismatch",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "Concurrent batch workers appear higher than Hikari maximumPoolSize; timeouts in callers.",
+    "rawLogs": "HikariPool - Connection is not available\nconcurrent workers=40 maximumPoolSize=15",
+    "expectedRunbookId": "db-connection-pool",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g08-api-timeouts-pool",
+    "title": "API callers timing out on DB",
+    "serviceName": "payments-api",
+    "team": "payments",
+    "description": "Timeouts in API callers with rising active DB sessions pointing to pool exhaustion.",
+    "rawLogs": "SQLTransientConnectionException\nHikariPool - Connection is not available\nrising active DB sessions",
+    "expectedRunbookId": "db-connection-pool",
+    "expectedActionType": "CHECK_DB_POOL"
+  },
+  {
+    "id": "g09-ambiguous-eod-db",
+    "title": "EOD failed with DB timeouts",
+    "serviceName": "eod-batch",
+    "team": "payments",
+    "description": "EOD batch failed; logs show connection pool pressure — either EOD checklist or DB pool runbook may apply; prefer pool when Hikari errors dominate.",
+    "rawLogs": "EOD batch job failed\nHikariPool - Connection is not available",
+    "expectedRunbookId": "db-connection-pool",
+    "expectedActionType": "CHECK_DB_POOL"
+  }
+]

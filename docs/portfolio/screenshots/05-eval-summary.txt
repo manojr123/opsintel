@@ -1,0 +1,2 @@
+﻿RAG recall@3 = 9/9 (1.00)
+avg ~7981 tokens/investigation (~$0.000037 Bedrock-equivalent); estimated=false; durationMs=590006

@@ -1,0 +1,12 @@
+﻿# Redacted STS output — profile opsintel (ap-southeast-2)
+# Full Account ID omitted for portfolio safety; CLI login verified successfully.
+
+{
+    "UserId": "AROA...:session-id",
+    "Account": "************5115",
+    "Arn": "arn:aws:sts::************5115:assumed-role/AccountFullAccessRole/..."
+}
+
+Verified command:
+  aws sts get-caller-identity --profile opsintel
+Status: SUCCESS (browser aws login completed)

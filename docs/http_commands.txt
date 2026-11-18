@@ -1,0 +1,29 @@
++
+# 1) Create incident
+$create = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/incidents -ContentType "application/json" -Body '{"title":"EOD batch failed","serviceName":"eod-batch","team":"payments","description":"End-of-day batch job failed with connection timeouts","rawLogs":"HikariPool - Connection is not available\nSQLTransientConnectionException"}'
+$create.id
+$create.status
+
+# 2) Investigate (runs 3 stub agents)
+$report = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/incidents/$($create.id)/investigate"
+$report.status
+$report.report.hypotheses
+$report.report.stakeholderUpdate
+
+# 3) Get incident
+Invoke-RestMethod -Method Get -Uri "http://localhost:8080/api/incidents/$($create.id)"
+# 4) Approve twice with same key — second call must not double-execute
+$approveBody = '{"idempotencyKey":"demo-key-1","actionType":"CHECK_DB_POOL","params":{"service":"eod-batch"}}'
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/incidents/$($create.id)/approve" -ContentType "application/json" -Body $approveBody
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/incidents/$($create.id)/approve" -ContentType "application/json" -Body $approveBody
+
+-
+
++
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+# Create only (status RECEIVED)
+.\scripts\load-mock-incidents.ps1
+# Create + investigate each (status AWAITING_APPROVAL)
+.\scripts\load-mock-incidents.ps1 -Investigate
+-

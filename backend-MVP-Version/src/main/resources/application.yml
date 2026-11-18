@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: incident-intelligence
+  datasource:
+    url: jdbc:postgresql://localhost:5432/opsintel
+    username: opsintel
+    password: opsintel
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: 8080
+
+opsintel:
+  mode: stub
+  # Step 3+: switch to spring-ai / bedrock. Step 1 uses deterministic stubs.
