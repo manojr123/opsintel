@@ -17,6 +17,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+**/~$*
+*.tmp
 
 ### Terraform / AWS secrets
 infra/.terraform/
