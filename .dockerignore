@@ -1,0 +1,13 @@
+**/.git
+**/node_modules
+**/target
+**/.idea
+**/*.iml
+**/dist
+frontend/dist
+backend/target
+docs
+infra/.terraform
+**/*.md
+!frontend/package.json
+!frontend/package-lock.json

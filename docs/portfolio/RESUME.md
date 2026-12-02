@@ -17,7 +17,7 @@ Built a multi-agent incident intelligence system (Spring Boot + Spring AI) with 
 - Designed an **orchestrated multi-agent workflow** (Investigator → Impact Analyst → Remediation Planner) with **human approval** before any remediation execution and **idempotent** approve APIs.
 - Implemented **RAG** over ops runbooks: chunk → embed → **PostgreSQL + pgvector** cosine retrieval; measured **RAG recall@3 = 9/9 (100%)** on a 9-incident golden set.
 - Integrated **local LLMs (Ollama)** and prepared **Amazon Bedrock** (Nova Lite chat + Titan embeddings) behind a Spring `aws` profile without breaking the local path.
-- Built a **React (Vite)** ops console for create / investigate / approve-reject with long-timeout proxy for LLM investigations.
+- Built a **React (Vite)** ops console for create / investigate / approve-reject; hosted **UI + API in one ECS Fargate image** behind an ALB (same-origin `/` and `/api`).
 - Added **investigation cost/token metrics** (`investigation_metrics`); sample live run ~**7981 tokens** per investigate.
 - Provisioned **IaC with Terraform** for VPC, private RDS, public Fargate + ALB, ECR, S3, Secrets Manager, CloudWatch (validated; apply optional for cost control).
 - Configured **AWS Agent Toolkit** + CLI browser login for project-based (new AWS experience) development.
@@ -49,8 +49,12 @@ See [`screenshots/`](screenshots/README.md).
 | 03 | `03-aws-sts-identity.txt` | CLI `aws sts` success for profile `opsintel` |
 | 04 | `04-terraform-validate.txt` | `terraform validate` Success |
 | 05 | `05-eval-summary.txt` | RAG recall@3 + token sample |
+| 06 | `06-ui-create-incident-aws.png` | AWS — create incident |
+| 07 | `07-ui-investigation-report-aws.png` | AWS — investigation report |
+| 08 | `08-ui-human-decision-aws.png` | AWS — human decision (pre-approve) |
+| 09 | `09-ui-approved-resolved-aws.png` | AWS — approved / `RESOLVED` + execution stub |
 
-**Add yourself (recommended for LinkedIn):** UI Create/Investigate/Approve, DBeaver tables, Bedrock console model access.
+Also linked from the root [`README.md`](../../README.md) as a 4-step walkthrough.
 
 ---
 

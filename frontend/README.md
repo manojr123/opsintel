@@ -2,9 +2,21 @@
 
 React UI for create → investigate → approve/reject.
 
-## Run
+## Cloud (default)
 
-Backend must already be up on port 8080.
+The Docker image builds this UI into the Spring Boot jar (`classpath:/static`).  
+Open the **ALB URL** root (same host as `/api/health`) — no separate Vite server.
+
+```powershell
+# from repo root
+docker build -f backend/Dockerfile -t opsintel-api .
+```
+
+## Local split-dev (switch back)
+
+1. In `vite.config.js`, **uncomment** the `server.proxy` block.
+2. In `WebConfig.java`, optionally restore localhost CORS (see comments there).
+3. Run API on `:8080` and:
 
 ```powershell
 cd D:\MANOJ\AI-PROJECT\frontend
@@ -12,9 +24,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173
-
-Vite proxies `/api` to `http://localhost:8080` (10-minute timeout for AI investigate).
+Open http://localhost:5173 — Vite proxies `/api` → `http://localhost:8080`.
 
 ## Screens
 

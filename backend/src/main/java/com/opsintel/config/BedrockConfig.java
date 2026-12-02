@@ -13,7 +13,7 @@ public class BedrockConfig {
 
     @Bean
     BedrockRuntimeClient bedrockRuntimeClient(
-            @Value("${opsintel.aws.region:ap-southeast-2}") String region) {
+            @Value("${opsintel.aws.bedrock-region:${opsintel.aws.region:us-east-1}}") String region) {
         return BedrockRuntimeClient.builder()
                 .region(Region.of(region))
                 .build();

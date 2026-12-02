@@ -15,10 +15,10 @@ This stack creates billable resources: RDS (`db.t4g.micro`), ALB, Fargate (0.5 v
 **When finished learning, destroy:**
 
 ```powershell
-cd D:\MANOJ\AI-PROJECT\infra
-$env:AWS_PROFILE = "opsintel"
-terraform destroy -auto-approve
+powershell -NoProfile -ExecutionPolicy Bypass -File D:\MANOJ\AI-PROJECT\scripts\aws-destroy.ps1
 ```
+
+**Next day (recreate from saved repo config):** see [`04-RESUME-AFTER-DESTROY.md`](04-RESUME-AFTER-DESTROY.md) or run `scripts\aws-redeploy.ps1`.
 
 ---
 
@@ -55,12 +55,39 @@ Then **start a new Cursor chat** so MCP + rules reload.
 
 ---
 
-## 3. Enable Bedrock models (console)
+## 3. Enable Bedrock models (required for live LLM on AWS)
 
-In the AWS console for your **project**, Region **ap-southeast-2** → Amazon Bedrock → Model access:
+The app is already coded for Bedrock on profile `aws`:
 
-- Chat: `amazon.nova-lite-v1:0` (or set `OPSINTEL_CHAT_MODEL`)
-- Embed: `amazon.titan-embed-text-v2:0` (1024 dims)
+| Use | Model ID |
+|-----|----------|
+| Chat (agents) | `amazon.nova-lite-v1:0` |
+| Embed (RAG) | `amazon.titan-embed-text-v2:0` (1024 dims) |
+
+Calls go to **`us-east-1`** (`OPSINTEL_BEDROCK_REGION`) even when infra is in **ap-southeast-2**.
+
+### Check (script)
+
+```powershell
+powershell -File D:\MANOJ\AI-PROJECT\scripts\check-bedrock.ps1
+```
+
+You need **`TITAN_OK`** and **`NOVA_OK`**.  
+`authorizationStatus: NOT_AUTHORIZED` or `ValidationException: Operation not allowed` means the **project cannot invoke models yet**.
+
+### Why CLI/Terraform cannot “turn it on”
+
+On the Free/Builder experience, an **Organizations SCP** may explicitly deny Bedrock agreement/marketplace APIs, and runtime invoke stays blocked until the account is eligible. IAM on the ECS task is already allowed; that is not the gate.
+
+### What you do in the browser
+
+1. Open [AWS Settings](https://settings.aws.com/) → Billing / plan.  
+2. If you are on **FREE**, try **Paid** (or add a payment method). Credits alone often do **not** unlock invoke.  
+3. Optionally open **Account and billing** Support: *Bedrock Operation not allowed / NOT_AUTHORIZED*.  
+4. Re-run `scripts\check-bedrock.ps1` until both probes succeed.  
+5. Restart or redeploy ECS so runbook ingest + investigate use live Bedrock (otherwise agents keep using **stub fallback**).
+
+Until then, AWS UI still works; investigate is fast because it falls back to deterministic stubs when Bedrock fails.
 
 ---
 
@@ -83,17 +110,17 @@ RDS is **private** (ECS SG only). ECS tasks run in **public** subnets with publi
 
 ## 5. Build and push image
 
+The image builds the **React UI** into the jar (`/static`). Open the ALB **root URL** for the UI; `/api/**` is the API on the same host.
+
 ```powershell
 $env:AWS_PROFILE = "opsintel"
 $REGION = "ap-southeast-2"
 $ACCOUNT = (aws sts get-caller-identity --profile opsintel --query Account --output text)
 $ECR = "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com/opsintel-api"
 
-aws ecr get-login-password --region $REGION --profile opsintel |
-  docker login --username AWS --password-stdin "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
-
-cd D:\MANOJ\AI-PROJECT\backend
-docker build -t opsintel-api .
+# Prefer temp Docker config / ECR password write if `docker login` fails on Windows.
+cd D:\MANOJ\AI-PROJECT
+docker build -f backend/Dockerfile -t opsintel-api .
 docker tag opsintel-api:latest "${ECR}:latest"
 docker push "${ECR}:latest"
 
@@ -103,6 +130,8 @@ aws ecs update-service --cluster opsintel-cluster --service opsintel-api --force
 
 App starts with `SPRING_PROFILES_ACTIVE=aws`. On boot it embeds classpath runbooks into RDS using Titan (1024-dim).
 
+Local UI-only Vite (`localhost:5173`) is optional — see comments in `frontend/vite.config.js` and `frontend/README.md`.
+
 ---
 
 ## 6. Smoke test
@@ -110,7 +139,8 @@ App starts with `SPRING_PROFILES_ACTIVE=aws`. On boot it embeds classpath runboo
 ```powershell
 $BASE = (terraform -chdir=D:\MANOJ\AI-PROJECT\infra output -raw alb_url)
 Invoke-RestMethod "$BASE/api/health"
-# Then create + investigate as in README (investigate may take longer on Bedrock)
+# UI (React, same container): open $BASE in a browser
+# Then create + investigate via UI or API (investigate may take longer on Bedrock)
 ```
 
 ---

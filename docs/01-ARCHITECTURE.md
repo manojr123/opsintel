@@ -29,6 +29,8 @@ Spring Boot API  ----  IncidentOrchestrator
 
 Selected Region: **ap-southeast-2** (new AWS experience project). CLI profile: **opsintel**.
 
+**Live inventory + Mermaid diagram (for GitHub/portfolio):** [`portfolio/AWS-ARCHITECTURE.md`](portfolio/AWS-ARCHITECTURE.md)
+
 ```text
 React (local or later CloudFront)
     |

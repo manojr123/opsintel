@@ -1,0 +1,16 @@
+http://opsintel-alb-1505113373.ap-southeast-2.elb.amazonaws.com/api/health
+
+http://opsintel-alb-1505113373.ap-southeast-2.elb.amazonaws.com/api/incidents
+
+https://console.aws.amazon.com/ 
+
+opsintel-alb-1505113373.ap-southeast-2.elb.amazonaws.com
+
+
+UI
+http://opsintel-alb-1505113373.ap-southeast-2.elb.amazonaws.com/
+
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\check-bedrock.ps1
+

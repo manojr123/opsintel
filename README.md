@@ -1,130 +1,194 @@
-# AI Production Operations & Incident Intelligence Platform
+# OpsIntel — AI Production Operations & Incident Intelligence
 
-Investigates production incidents with a multi-agent workflow: **Investigator → Impact Analyst → Remediation Planner**, then **human approval** before any operational change.
+Investigates production incidents with a **multi-agent workflow** (Investigator → Impact Analyst → Remediation Planner), then **human approval** before any remediation runs.
 
-## Objective
+| | |
+|--|--|
+| **Local** | Spring Boot + Ollama + Postgres/pgvector + React (Vite) |
+| **AWS** | ECS Fargate + ALB + RDS + ECR + Secrets + CloudWatch (Terraform, `ap-southeast-2`) |
+| **UI + API** | Same container on AWS (`/` UI, `/api` backend) |
 
-Given an incident (example: *EOD batch failed*), produce an **auditable report** with:
+> **GitHub tip:** Click any `.md` file (including under [`docs/`](docs/)) — GitHub renders Markdown as a formatted page (images, tables, Mermaid).
 
-- verified facts (from logs / runbooks / tools)
-- labeled hypotheses (not claimed as proven root cause)
-- business impact and proposed severity
-- remediation plan + stakeholder update
-- actions that execute **only after human approval** (idempotent)
+---
 
-## Stack (MVP → AWS)
+## Documentation map (`docs/`)
 
-| Layer | MVP (now) | Later (AWS) |
-|-------|-----------|-------------|
-| API / orchestration | Java 17, Spring Boot | ECS/Fargate |
-| Agents / tools | Spring AI + Ollama + `@Tool` | Spring AI + Amazon Bedrock |
-| Knowledge (RAG) | Markdown runbooks → pgvector | S3 ingest + pgvector on RDS |
-| DB | Postgres + pgvector (Docker :5433) | Amazon RDS |
-| UI | React (Vite) | CloudFront / S3 or Amplify |
-| Eval | Golden set + token metrics | CloudWatch + eval jobs |
-| Async | in-process | SQS |
-| Observability | logs + `investigation_metrics` | CloudWatch + tracing |
+Full index: **[`docs/README.md`](docs/README.md)**
 
-## Repo layout
+| Doc | Purpose |
+|-----|---------|
+| [docs/00-LEARNING-PATH.md](docs/00-LEARNING-PATH.md) | Learning steps 0→6 |
+| [docs/01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md) | Application architecture |
+| [docs/02-LOCAL-RUN.md](docs/02-LOCAL-RUN.md) | Run on your laptop |
+| [docs/03-AWS-DEPLOY.md](docs/03-AWS-DEPLOY.md) | Deploy / destroy on AWS |
+| [docs/04-RESUME-AFTER-DESTROY.md](docs/04-RESUME-AFTER-DESTROY.md) | Recreate any day after destroy |
+| [docs/portfolio/AWS-ARCHITECTURE.md](docs/portfolio/AWS-ARCHITECTURE.md) | Deployment diagram + real resource inventory |
+| [docs/portfolio/RESUME.md](docs/portfolio/RESUME.md) | Resume bullets + evidence |
+| [docs/portfolio/screenshots/](docs/portfolio/screenshots/) | UI / AWS screenshots |
 
+---
+
+## 1. Project architecture (application)
+
+```mermaid
+flowchart TB
+  UI[React UI] --> API[Spring Boot API]
+  API --> ORCH[IncidentOrchestrator]
+  ORCH --> INV[InvestigatorAgent]
+  ORCH --> IMP[ImpactAnalystAgent]
+  ORCH --> REM[RemediationPlannerAgent]
+  INV --> TOOLS[IncidentTools / RAG]
+  IMP --> TOOLS
+  REM --> TOOLS
+  TOOLS --> PG[(Postgres + pgvector)]
+  INV -.-> LLM[Ollama local / Bedrock AWS]
+  IMP -.-> LLM
+  REM -.-> LLM
+  API --> HITL[Human approve / reject]
+  HITL -->|idempotent| EXEC[Remediation stub / real ops later]
 ```
-AI-PROJECT/
-  docs/                 Learning path + architecture + local run
-  backend/              Spring Boot API + orchestrator + agents + RAG
-  frontend/             React UI
-  docker-compose.yml    Postgres + pgvector (host port 5433)
+
+**Design rules** (detail in [docs/01-ARCHITECTURE.md](docs/01-ARCHITECTURE.md)):
+
+1. Orchestrator owns the workflow — agents do not call each other freely.  
+2. Tools are application code (auth, side effects, audit).  
+3. Remediation executes only after **human Approve** (idempotency key).  
+4. Reports separate **facts** from **hypotheses**.
+
+---
+
+## 2. Deployment architecture (AWS)
+
+Region **`ap-southeast-2`** · profile **`opsintel`**. Bedrock calls use **`us-east-1`**.
+
+```mermaid
+flowchart LR
+  Client[Browser] -->|HTTP :80| ALB[ALB]
+  ALB --> APP[ECS Fargate<br/>UI + API]
+  APP --> RDS[(RDS Postgres)]
+  APP --> BR[Bedrock]
+  ECR[ECR image] -.-> APP
+  SM[Secrets Manager] -.-> APP
+  APP --> CW[CloudWatch Logs]
 ```
 
-## Current step
+ASCII + subnet/IP inventory: **[`docs/portfolio/AWS-ARCHITECTURE.md`](docs/portfolio/AWS-ARCHITECTURE.md)**  
+Apply / push / destroy: **[`docs/03-AWS-DEPLOY.md`](docs/03-AWS-DEPLOY.md)**
 
-**Steps 0–4 (done):** stub → RAG (Ollama embed + pgvector) → Spring AI agents → React UI.
+There are **no EC2 instances** — compute is **Fargate**. RDS stays **private** (ECS only).
 
-**Step 5 (done — evaluation + cost):**
+---
 
-- Golden incidents + RAG **recall@3 = 9/9 (1.00)** (local measured run)
-- Live AI investigate sample: **~7981 tokens / ~$0.000037 Bedrock-equivalent** (Ollama $0 locally; row in `investigation_metrics`)
+## 3. End-to-end flows
 
-**Step 6 (scaffolded):** AWS Agent Toolkit + Terraform (`ap-southeast-2`, profile `opsintel`) + Bedrock Spring profile.
+### Incident workflow
 
-- Local run: **[`docs/02-LOCAL-RUN.md`](docs/02-LOCAL-RUN.md)**  
-- AWS deploy / destroy: **[`docs/03-AWS-DEPLOY.md`](docs/03-AWS-DEPLOY.md)**  
-- Login + toolkit: `powershell -File scripts\aws-setup.ps1`
+```text
+Create incident (RECEIVED)
+        ↓
+   Investigate  →  Investigator → Impact → Remediation
+        ↓
+AWAITING_APPROVAL  (report + audit trail)
+        ↓
+  Human Approve / Reject
+        ↓
+ RESOLVED  (idempotent execution stub)   or   REJECTED
+```
 
-## Quick start (AI stack)
+### Request path on AWS
+
+```text
+Browser → ALB → Fargate (React / + Spring /api) → RDS
+                              ↓
+                         Bedrock (when authorized)
+                              ↓
+                         CloudWatch /ecs/opsintel
+```
+
+If Bedrock returns `Operation not allowed`, agents **fall back to deterministic stubs** (seconds, not minutes) and RAG may show `RAG unavailable` as a fact.
+
+---
+
+## 4. AWS UI screenshots (live ALB demo)
+
+| Step | Screenshot |
+|------|------------|
+| 1 Create | ![Create](docs/portfolio/screenshots/06-ui-create-incident-aws.png) |
+| 2 Investigate | ![Investigate](docs/portfolio/screenshots/07-ui-investigation-report-aws.png) |
+| 3 Human decision | ![Decision](docs/portfolio/screenshots/08-ui-human-decision-aws.png) |
+| 4 Approved → RESOLVED | ![Resolved](docs/portfolio/screenshots/09-ui-approved-resolved-aws.png) |
+
+---
+
+## 5. Stack
+
+| Layer | Local | AWS |
+|-------|--------|-----|
+| API / agents | Spring Boot 3 + Spring AI | Same jar on ECS Fargate |
+| LLM | Ollama (`llama3.2:3b`) | Bedrock Nova Lite (+ stub fallback) |
+| Embeddings / RAG | `nomic-embed-text` → pgvector | Titan V2 → RDS pgvector |
+| DB | Docker Postgres `:5433` | RDS `opsintel-pg` (private) |
+| UI | Vite `:5173` (optional) | Baked into container; ALB `/` |
+| IaC | — | Terraform under `infra/` |
+
+---
+
+## 6. Quick start (local)
 
 ```powershell
-# 1) Postgres + pgvector (port 5433)
 cd D:\MANOJ\AI-PROJECT
 docker compose up -d
-
-# 2) Ollama models (once)
 ollama pull nomic-embed-text
 ollama pull llama3.2:3b
-
-# 3) API
-cd D:\MANOJ\AI-PROJECT\backend
+cd backend
 mvn spring-boot:run
-
-# 4) UI (other terminal)
-cd D:\MANOJ\AI-PROJECT\frontend
+# other terminal — local Vite (or open http://localhost:8080 after a UI-baked build)
+cd ..\frontend
 npm install
 npm run dev
 ```
 
-- UI: http://localhost:5173  
+- UI: http://localhost:5173 (Vite) or http://localhost:8080 if using the Docker image that embeds the UI  
 - API: http://localhost:8080  
-- DB: `localhost:5433` / `opsintel` / `opsintel`
+- Full checklist: [`docs/02-LOCAL-RUN.md`](docs/02-LOCAL-RUN.md)
 
-### H2-only (no Docker / no RAG vectors)
-
-```powershell
-cd D:\MANOJ\AI-PROJECT\backend
-mvn spring-boot:run "-Dspring-boot.run.profiles=local"
-```
-
-### Step 5 eval
+### Eval
 
 ```powershell
-cd D:\MANOJ\AI-PROJECT\backend
+cd backend
 mvn -Dtest=RagRecallEvalTest test
 mvn -Dtest=InvestigationMetricsSmokeTest test
 ```
 
-### Exercise the workflow (API)
+RAG recall@3 on golden set: **9/9 (1.00)** (local measured run).
 
-```powershell
-# 1) Create incident
-$create = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/incidents -ContentType "application/json" -Body '{"title":"EOD batch failed","serviceName":"eod-batch","team":"payments","description":"End-of-day batch job failed with connection timeouts","rawLogs":"HikariPool - Connection is not available\nSQLTransientConnectionException"}'
-$create.id
-$create.status
+---
 
-# 2) Investigate (3 AI agents — can take several minutes)
-$report = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/incidents/$($create.id)/investigate"
-$report.status
-$report.report.hypotheses
-$report.report.stakeholderUpdate
+## 7. Repo layout
 
-# 3) Approve twice with same key — second call must not double-execute
-$approveBody = '{"idempotencyKey":"demo-key-1","actionType":"CHECK_DB_POOL","params":{"service":"eod-batch"}}'
-Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/incidents/$($create.id)/approve" -ContentType "application/json" -Body $approveBody
-Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/incidents/$($create.id)/approve" -ContentType "application/json" -Body $approveBody
+```text
+AI-PROJECT/
+  README.md                 ← you are here (GitHub landing page)
+  docs/                     ← deep docs (click .md files on GitHub)
+    README.md               ← docs index
+    portfolio/              ← resume + AWS architecture + screenshots
+  backend/                  ← Spring Boot API, agents, RAG, Dockerfile
+  frontend/                 ← React UI (also baked into Docker image)
+  infra/                    ← Terraform (VPC, ALB, ECS, RDS, ECR, …)
+  scripts/                  ← aws-setup.ps1, aws-destroy.ps1
+  docker-compose.yml        ← local Postgres + pgvector
 ```
 
-## Resume / portfolio
+---
 
-Copy-paste bullets, architecture screenshot, and AWS/eval evidence:
+## 8. Portfolio / resume
 
-**[`docs/portfolio/RESUME.md`](docs/portfolio/RESUME.md)** · screenshots in [`docs/portfolio/screenshots/`](docs/portfolio/screenshots/)
+Copy-paste bullets: [`docs/portfolio/RESUME.md`](docs/portfolio/RESUME.md)
+
+---
 
 ## Learning stance
 
-We build and learn in the same order:
-
-1. Domain + workflow (no AI yet)
-2. Tools + RAG
-3. Spring AI agents
-4. Human approval + idempotency
-5. Eval + cost
-6. AWS deploy (Bedrock, ECS, RDS)
-
+Build in order: domain → tools/RAG → Spring AI → HITL → eval → AWS.  
 Do not skip ahead to Bedrock AgentCore or multi-microservice agents.

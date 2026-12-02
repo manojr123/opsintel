@@ -37,31 +37,36 @@ public class RunbookIngestService implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
-        List<ParsedChunk> parsed = loadClasspathRunbooks();
-        if (parsed.isEmpty()) {
-            log.warn("No runbook markdown found under classpath:runbooks/");
-            return;
+    public void run(ApplicationArguments args) {
+        try {
+            List<ParsedChunk> parsed = loadClasspathRunbooks();
+            if (parsed.isEmpty()) {
+                log.warn("No runbook markdown found under classpath:runbooks/");
+                return;
+            }
+
+            vectorStore.ensureSchema();
+
+            List<RunbookRecord> records = new ArrayList<>();
+            for (ParsedChunk chunk : parsed) {
+                float[] embedding = embeddingClient.embed(chunk.content());
+                records.add(new RunbookRecord(
+                        chunk.id(),
+                        chunk.runbookId(),
+                        chunk.title(),
+                        chunk.section(),
+                        chunk.team(),
+                        chunk.content(),
+                        embedding));
+                log.info("Embedded runbook chunk {} ({} dims)", chunk.id(), embedding.length);
+            }
+
+            vectorStore.replaceAll(records);
+            log.info("Ingested {} runbook chunks into pgvector runbook_chunks", records.size());
+        } catch (Exception ex) {
+            // Keep the API up for health/smoke even if Bedrock embed is account-blocked.
+            log.error("Runbook ingest failed; continuing without RAG seed: {}", ex.getMessage());
         }
-
-        vectorStore.ensureSchema();
-
-        List<RunbookRecord> records = new ArrayList<>();
-        for (ParsedChunk chunk : parsed) {
-            float[] embedding = embeddingClient.embed(chunk.content());
-            records.add(new RunbookRecord(
-                    chunk.id(),
-                    chunk.runbookId(),
-                    chunk.title(),
-                    chunk.section(),
-                    chunk.team(),
-                    chunk.content(),
-                    embedding));
-            log.info("Embedded runbook chunk {} ({} dims)", chunk.id(), embedding.length);
-        }
-
-        vectorStore.replaceAll(records);
-        log.info("Ingested {} runbook chunks into pgvector runbook_chunks", records.size());
     }
 
     private List<ParsedChunk> loadClasspathRunbooks() throws IOException {
