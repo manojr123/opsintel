@@ -1,5 +1,7 @@
 # OpsIntel — AI Production Operations & Incident Intelligence
 
+[![CI](https://github.com/manojr123/opsintel/actions/workflows/ci.yml/badge.svg)](https://github.com/manojr123/opsintel/actions/workflows/ci.yml)
+
 Investigates production incidents with a **multi-agent workflow** (Investigator → Impact Analyst → Remediation Planner), then **human approval** before any remediation runs.
 
 | | |
