@@ -11,7 +11,7 @@ Everything needed to bring OpsIntel back is **in this repo** — Terraform, Dock
 | AWS CLI profile | `opsintel` |
 | Infra Region | `ap-southeast-2` |
 | Bedrock Region | `us-east-1` (`OPSINTEL_BEDROCK_REGION`) |
-| Account (this project) | `480227945115` (*Stack of Dreams*) |
+| Account (this project) | `************5115` (*Stack of Dreams*) |
 | Chat model | `amazon.nova-lite-v1:0` |
 | Embed model | `amazon.titan-embed-text-v2:0` |
 | Spring profile on ECS | `aws` |

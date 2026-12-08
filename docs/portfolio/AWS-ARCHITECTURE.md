@@ -1,6 +1,6 @@
 # OpsIntel — AWS architecture (ephemeral deploy)
 
-**Account:** `480227945115` · **Infra Region:** `ap-southeast-2` · **Bedrock Region:** `us-east-1`  
+**Account:** `************5115` · **Infra Region:** `ap-southeast-2` · **Bedrock Region:** `us-east-1`  
 **Profile:** `opsintel` · **Captured:** 2026-11-25  
 
 > ALB DNS / public IPs change after destroy. VPC CIDRs are fixed in `infra/network.tf`.
@@ -39,8 +39,8 @@ flowchart LR
   │      ▼                                                      │
   │   ┌──────────────────────────────────────┐                  │
   │   │  ALB  opsintel-alb  (:80)            │                  │
-  │   │  DNS: opsintel-alb-1505113373...     │                  │
-  │   │  IPs: 16.178.66.198 · 54.66.51.49    │                  │
+  │   │  DNS: <your-alb-dns>...     │                  │
+  │   │  IPs: <public-ip-a> · <public-ip-b>    │                  │
   │   └──────────────────┬───────────────────┘                  │
   │                      │ forward :8080                        │
   │                      ▼                                      │
@@ -90,16 +90,16 @@ flowchart TB
 
 | Layer | Name | Address / ID |
 |-------|------|----------------|
-| Edge | ALB `opsintel-alb` | `opsintel-alb-1505113373.ap-southeast-2.elb.amazonaws.com` |
-| Edge | Public IPs | `16.178.66.198`, `54.66.51.49` |
+| Edge | ALB `opsintel-alb` | `<your-alb-dns>.ap-southeast-2.elb.amazonaws.com` |
+| Edge | Public IPs | `<public-ip-a>`, `<public-ip-b>` |
 | Compute | ECS `opsintel-cluster` / service `opsintel-api` | Fargate task `10.40.2.18:8080` |
-| Image | ECR `opsintel-api` | `480227945115.dkr.ecr.ap-southeast-2.amazonaws.com/opsintel-api:latest` |
+| Image | ECR `opsintel-api` | `<account-id>.dkr.ecr.ap-southeast-2.amazonaws.com/opsintel-api:latest` |
 | Data | RDS `opsintel-pg` | `opsintel-pg.c7iccssggukb.ap-southeast-2.rds.amazonaws.com:5432` |
 | Secret | `opsintel/db-7V2Up1` | injected as DB password |
 | Logs | `/ecs/opsintel` | CloudWatch |
 | Storage | S3 runbooks bucket | `opsintel-runbooks-20261125085211159000000002` |
 | AI | Bedrock | Nova Lite + Titan Embed · `us-east-1` |
-| Health | URL | http://opsintel-alb-1505113373.ap-southeast-2.elb.amazonaws.com/api/health |
+| Health | URL | http://<your-alb-dns>.ap-southeast-2.elb.amazonaws.com/api/health |
 
 ---
 
